@@ -1,50 +1,54 @@
 # Claude Skills
 
-Source of truth for Claude Code skills. `~/Code/skills` is always the canonical location.
+Source of truth for shared Claude Code skills. `~/Code/skills` always canonical.
+
+## Skill locations
+
+| Location | Purpose |
+|---|---|
+| `~/Code/skills/` | Git repo — shared/public skills only |
+| `~/.agents/skills/` | All skills — shared + private (caveman, cavecrew, find-skills) |
+| `~/.claude/skills/` | Symlinks to `~/.agents/skills/` entries |
+
+Private skills (caveman, cavecrew, find-skills) live only in `~/.agents/skills/`, never committed.
 
 ## First-time setup (new machine)
 
-1. Clone the repo:
+1. Clone repo:
    ```sh
    git clone git@github.com:rhlowe/skills.git ~/Code/skills
    ```
 
-2. Run the install script:
+2. Run install script:
    ```sh
    ~/Code/skills/install.sh
    ```
 
-That's it. Skills will be linked into `~/.claude/skills/` and `~/.agents/skills/`.
+Links skills into `~/.claude/skills/`, points `~/.agents/skills` at repo.
 
 ## Migrating an existing machine
 
-Copy skills and lock file from `~/.agents` into this repo, then redirect:
+If `~/.agents/skills` is real dir (not symlink), run:
 
 ```sh
-cp -r ~/.agents/skills/* ~/Code/skills/
-cp ~/.agents/.skill-lock.json ~/Code/skills/
-rm -rf ~/.agents/skills
-ln -s ~/Code/skills ~/.agents/skills
+~/Code/skills/migrate.sh
 ```
+
+Copies non-private skills into repo, replaces `~/.agents/skills` with symlink to `~/Code/skills`. Skip list skills (caveman, cavecrew, find-skills, etc.) never copied.
 
 Commit and push:
 
 ```sh
-cd ~/Code/skills
 git add .
-git commit -m "initial: claude skills"
+git commit -m "migrate: add skills from this machine"
 git push
 ```
 
-## How it works
-
-- `~/.claude/skills/<name>` → `~/.agents/skills/<name>` → `~/Code/skills/<name>`
-- No existing Claude symlinks need to change — the chain resolves automatically.
-- `.skill-lock.json` tracks skills installed from external GitHub repos.
-
 ## Adding a new skill
 
-Drop the skill folder in `~/Code/skills/`, then link it:
+### Shared skill (goes in repo)
+
+Drop skill folder in `~/Code/skills/`, then:
 
 ```sh
 ln -sfn ~/Code/skills/<name> ~/.claude/skills/<name>
@@ -53,4 +57,15 @@ git commit -m "add skill: <name>"
 git push
 ```
 
-On other machines: `git pull` in `~/Code/skills/`, then re-run `install.sh` or manually add the symlink.
+Other machines: `git pull` then re-run `install.sh` or add symlink manually.
+
+### Private skill (local only)
+
+Drop skill folder in `~/.agents/skills/`. Add to `SKIP_LIST` in `migrate.sh` to avoid accidental commit.
+
+## How it works
+
+- `~/.claude/skills/<name>` symlinks into `~/.agents/skills/<name>`
+- After install/migrate, `~/.agents/skills` → `~/Code/skills` (shared skills resolve through)
+- Private skills in `~/.agents/skills` accessible but not git-tracked
+- `.skill-lock.json` tracks skills installed from external GitHub repos
